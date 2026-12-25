@@ -1,42 +1,56 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { color-scheme: dark; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-ink-950 text-slate-100 antialiased; }
+  section[id] { scroll-margin-top: 92px; }
+  ::selection { @apply bg-brand text-ink-950; }
+  :focus-visible { @apply outline-none ring-2 ring-brand ring-offset-2 ring-offset-ink-950; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+@layer components {
+  .container { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+  .section { @apply py-16 sm:py-24; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-lg { @apply px-6 py-3.5 text-base; }
+  .btn-primary { @apply bg-brand text-ink-950 hover:bg-brand-bright; }
+  .btn-outline { @apply border border-white/15 bg-white/[0.03] text-white hover:border-brand/60 hover:bg-brand/10; }
+  .btn-gold { @apply bg-gold text-ink-950 hover:bg-gold-soft; }
+  .eyebrow-pill { @apply inline-flex items-center rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-bright; }
+  .eyebrow-pill.gold { @apply border-gold/40 bg-gold/10 text-gold-soft; }
+  .section-head { @apply mx-auto mb-10 max-w-2xl text-center sm:mb-14; }
+  .section-head h2 { @apply mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl; }
+  .section-head > p { @apply mt-3 text-base text-slate-400; }
+  .segmented { @apply mx-auto mt-6 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1; }
+  .seg-btn { @apply rounded-full px-5 py-2 text-sm font-medium text-slate-300 transition; }
+  .seg-btn.active { @apply bg-brand text-ink-950; }
+  .pricing-grid { @apply grid gap-5 sm:grid-cols-2 xl:grid-cols-4; }
+  .package-card { @apply relative flex flex-col rounded-2xl border border-white/10 bg-ink-900/80 p-6 shadow-card transition; }
+  .package-card.is-popular { @apply border-brand/60 bg-gradient-to-b from-brand/[0.12] to-ink-900; }
+  .package-card.is-selected { @apply border-brand/70 bg-brand/[0.07] shadow-glow; }
+  .package-card h3 { @apply text-lg font-semibold text-white; }
+  .package-desc { @apply mt-2 text-sm text-slate-400; }
+  .price { @apply mt-5 text-4xl font-bold tracking-tight text-white; }
+  .feature-list { @apply mt-4 flex flex-1 flex-col gap-2.5 text-sm text-slate-300; }
+  .feature-list li { @apply relative pl-6; }
+  .feature-list li::before { content: "✓"; @apply absolute left-0 top-0 text-brand; }
+  .popular-badge { @apply absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-ink-950; }
+  .select-btn { @apply mt-6 w-full; }
+  .addons-bar { @apply mt-6 flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center; }
+  .addons-label { @apply shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400; }
+  .addon-chip { @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-ink-900 px-4 py-2 text-sm text-slate-200 transition hover:border-brand/50; }
+  .addon-chip.active { @apply border-brand bg-brand/15 text-white; }
+  .addon-chip strong { @apply text-brand-bright; }
+  .estimate-bar { @apply mt-6 flex flex-col gap-4 rounded-2xl border border-white/10 bg-ink-900/90 p-5 sm:flex-row sm:items-center sm:justify-between; }
+  .field { @apply flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400; }
+  .field select, .field input { @apply w-full rounded-xl border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm font-normal normal-case tracking-normal text-white outline-none focus:border-brand; }
+  .checkbox-row { @apply flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm text-slate-200; }
+  .checkbox-row.active { @apply border-brand/60 bg-brand/10; }
+  .checkbox-row input { @apply h-4 w-4; accent-color: #12b0ea; }
+  .checkbox-row strong { @apply ml-auto text-brand-bright; }
+  .pulse-dot { @apply inline-block h-2 w-2 rounded-full bg-brand; box-shadow: 0 0 0 4px rgba(18, 176, 234, 0.18); }
+  .hp-field { @apply absolute -left-[9999px] h-px w-px overflow-hidden opacity-0; }
 }
