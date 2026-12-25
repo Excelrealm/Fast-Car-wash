@@ -3,11 +3,16 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import clsx from "clsx";
 import { useBooking } from "./BookingProvider";
-import { ADDONS, PACKAGES, VEHICLE_SIZES, calculateBooking, formatNaira, type AddonId, type PackageId, type VehicleSize } from "@/lib/pricing";
+import { LocationAutocomplete } from "./LocationAutocomplete";
+import {
+  ADDONS, PACKAGES, VEHICLE_SIZES, calculateBooking, formatNaira,
+  type AddonId, type PackageId, type VehicleSize
+} from "@/lib/pricing";
 import { SLOT_LABELS, buildBookingMessage, buildWhatsAppUrl, type SlotKey } from "@/lib/whatsapp";
 
 export function BookingModal() {
   const { isOpen, prefill, close } = useBooking();
+
   const [packageId, setPackageId] = useState<PackageId>("signature");
   const [vehicleSize, setVehicleSize] = useState<VehicleSize>("sedan");
   const [addonIds, setAddonIds] = useState<AddonId[]>([]);
@@ -39,10 +44,16 @@ export function BookingModal() {
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
   }, [isOpen, close]);
 
-  const calc = useMemo(() => calculateBooking({ vehicleSize, packageId, addonIds }), [vehicleSize, packageId, addonIds]);
+  const calc = useMemo(
+    () => calculateBooking({ vehicleSize, packageId, addonIds }),
+    [vehicleSize, packageId, addonIds]
+  );
+
   if (!isOpen) return null;
 
-  const toggleAddon = (id: AddonId) => setAddonIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  const toggleAddon = (id: AddonId) => {
+    setAddonIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  };
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,18 +62,38 @@ export function BookingModal() {
     if (!/^\+?[0-9][0-9\s-]{6,18}$/.test(phone.trim())) { setError("Enter a valid phone number."); return; }
     if (carModel.trim().length < 2) { setError("Enter your car model."); return; }
     if (location.trim().length < 2) { setError("Enter your estate or location."); return; }
+
     setSubmitting(true);
-    const payload = { vehicleSize, packageId, addonIds, slot, name: name.trim(), phone: phone.trim(), carModel: carModel.trim(), location: location.trim(), notes: notes.trim() };
+    const payload = {
+      vehicleSize, packageId, addonIds, slot,
+      name: name.trim(), phone: phone.trim(),
+      carModel: carModel.trim(), location: location.trim(), notes: notes.trim()
+    };
+
     const whatsappUrl = buildWhatsAppUrl(buildBookingMessage(payload));
     const win = window.open(whatsappUrl, "_blank");
     if (win) win.opener = null; else window.location.href = whatsappUrl;
-    void fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+
+    void fetch("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(() => {});
+
     close();
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/80 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="booking-title" onClick={close}>
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/10 bg-ink-900 p-6 shadow-glow sm:p-8" onClick={e => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/80 p-4 backdrop-blur-sm sm:items-center"
+      role="dialog" aria-modal="true" aria-labelledby="booking-title"
+      onClick={close}
+    >
+      <div
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/10 bg-ink-900 p-6 shadow-glow sm:p-8"
+        onClick={e => e.stopPropagation()}
+      >
         <div className="flex items-start justify-between gap-4">
           <div>
             <span className="eyebrow-pill">DOORSTEP BOOKING</span>
@@ -74,19 +105,22 @@ export function BookingModal() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="field"><span>Package</span>
+            <label className="field">
+              <span>Package</span>
               <select value={packageId} onChange={e => setPackageId(e.target.value as PackageId)}>
                 {PACKAGES.map(p => <option key={p.id} value={p.id}>#{p.number} {p.name}</option>)}
               </select>
             </label>
-            <label className="field"><span>Vehicle size</span>
+            <label className="field">
+              <span>Vehicle size</span>
               <select value={vehicleSize} onChange={e => setVehicleSize(e.target.value as VehicleSize)}>
                 {VEHICLE_SIZES.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
               </select>
             </label>
           </div>
 
-          <label className="field"><span>Car model</span>
+          <label className="field">
+            <span>Car model</span>
             <input value={carModel} onChange={e => setCarModel(e.target.value)} placeholder="e.g. Toyota Corolla, Lexus RX" autoComplete="off" required />
           </label>
 
@@ -107,25 +141,37 @@ export function BookingModal() {
           </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="field"><span>Preferred window</span>
+            <label className="field">
+              <span>Preferred window</span>
               <select value={slot} onChange={e => setSlot(e.target.value as SlotKey)}>
-                {(Object.entries(SLOT_LABELS) as [SlotKey, string][]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {(Object.entries(SLOT_LABELS) as [SlotKey, string][]).map(([v, l]) => (
+                  <option key={v} value={v}>{l}</option>
+                ))}
               </select>
             </label>
-            <label className="field"><span>Phone / WhatsApp</span>
-              <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="0902 366 2055" inputMode="tel" autoComplete="tel" required />
+            <label className="field">
+              <span>Phone / WhatsApp</span>
+              <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="0808 232 4114" inputMode="tel" autoComplete="tel" required />
             </label>
           </div>
 
-          <label className="field"><span>Estate / location</span>
-            <input value={location} onChange={e => setLocation(e.target.value)} placeholder="e.g. Lekki Phase 1, Ikoyi, Ikeja GRA" autoComplete="address-level2" required />
+          <label className="field">
+            <span>Estate / location</span>
+            <LocationAutocomplete
+              value={location}
+              onChange={setLocation}
+              placeholder="Type e.g. Lekki, Ikoyi, Ikeja"
+              required
+            />
           </label>
 
-          <label className="field"><span>Gate access / multi-car note (optional)</span>
+          <label className="field">
+            <span>Gate access / multi-car note (optional)</span>
             <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="e.g. 2 cars in compound; gate code with security" autoComplete="off" />
           </label>
 
-          <label className="field"><span>Your name</span>
+          <label className="field">
+            <span>Your name</span>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Tunde A." autoComplete="name" required />
           </label>
 
@@ -137,13 +183,16 @@ export function BookingModal() {
             <span className="text-right text-xs text-slate-400">#{calc.package.number} {calc.package.name}</span>
           </div>
 
-          <p className="text-xs text-slate-500">₦4,000 minimum call-out. Water access required at compound for detailing. Heavy mud/off-road buildup and multi-car estate discounts confirmed on arrival before work begins.</p>
+          <p className="text-xs text-slate-500">
+            ₦4,000 minimum call-out. Water access required at compound for detailing. Heavy mud/off-road buildup and multi-car estate discounts confirmed on arrival before work begins.
+          </p>
 
           {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
 
           <button className="btn btn-primary w-full" type="submit" disabled={submitting}>
             {submitting ? "Opening WhatsApp..." : "Send booking to WhatsApp"}
           </button>
+
           <p className="text-center text-xs text-slate-500">By sending, you agree to our terms and privacy policy.</p>
         </form>
       </div>
