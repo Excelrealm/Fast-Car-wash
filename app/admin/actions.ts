@@ -35,7 +35,7 @@ export async function logoutAction() {
   redirect("/admin/login");
 }
 
-export async function updateLeadStatusAction(formData: FormData) {
+async function assertAdmin() {
   const supabaseAuth = await createSupabaseServerClient();
   const { data: { user } } = await supabaseAuth.auth.getUser();
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -43,6 +43,10 @@ export async function updateLeadStatusAction(formData: FormData) {
   if (!user || (adminEmail && user.email?.toLowerCase() !== adminEmail)) {
     redirect("/admin/login");
   }
+}
+
+export async function updateLeadStatusAction(formData: FormData) {
+  await assertAdmin();
 
   const table = String(formData.get("table") ?? "");
   const id = Number(formData.get("id"));
@@ -65,4 +69,38 @@ export async function updateLeadStatusAction(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/admin");
+}
+
+export async function moderateTestimonialAction(formData: FormData) {
+  await assertAdmin();
+
+  const id = Number(formData.get("id"));
+  const action = String(formData.get("action") ?? "");
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error("Invalid testimonial id");
+  }
+
+  const admin = createSupabaseAdminClient();
+
+  if (action === "approve") {
+    const { error } = await admin.from("testimonials").update({ approved: true }).eq("id", id);
+    if (error) throw new Error(error.message);
+  } else if (action === "unapprove") {
+    const { error } = await admin.from("testimonials").update({ approved: false, featured: false }).eq("id", id);
+    if (error) throw new Error(error.message);
+  } else if (action === "feature") {
+    const { error } = await admin.from("testimonials").update({ approved: true, featured: true }).eq("id", id);
+    if (error) throw new Error(error.message);
+  } else if (action === "unfeature") {
+    const { error } = await admin.from("testimonials").update({ featured: false }).eq("id", id);
+    if (error) throw new Error(error.message);
+  } else if (action === "delete") {
+    const { error } = await admin.from("testimonials").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+  } else {
+    throw new Error("Unknown testimonial action");
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/");
 }

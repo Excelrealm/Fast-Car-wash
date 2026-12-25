@@ -9,6 +9,7 @@ import {
   type AddonId, type PackageId, type VehicleSize
 } from "@/lib/pricing";
 import { SLOT_LABELS, buildBookingMessage, buildWhatsAppUrl, type SlotKey } from "@/lib/whatsapp";
+import { isKnownLagosCity } from "@/lib/locations";
 
 export function BookingModal() {
   const { isOpen, prefill, close } = useBooking();
@@ -20,7 +21,8 @@ export function BookingModal() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [carModel, setCarModel] = useState("");
-  const [location, setLocation] = useState("");
+  const [city, setCity] = useState("");
+  const [exactLocation, setExactLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -31,7 +33,7 @@ export function BookingModal() {
     setVehicleSize(prefill.vehicleSize ?? "sedan");
     setAddonIds(prefill.addonIds ?? []);
     setSlot("early");
-    setName(""); setPhone(""); setCarModel(""); setLocation(""); setNotes("");
+    setName(""); setPhone(""); setCarModel(""); setCity(""); setExactLocation(""); setNotes("");
     setError(""); setSubmitting(false);
   }, [isOpen, prefill]);
 
@@ -58,16 +60,25 @@ export function BookingModal() {
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+
     if (name.trim().length < 2) { setError("Enter your name."); return; }
     if (!/^\+?[0-9][0-9\s-]{6,18}$/.test(phone.trim())) { setError("Enter a valid phone number."); return; }
     if (carModel.trim().length < 2) { setError("Enter your car model."); return; }
-    if (location.trim().length < 2) { setError("Enter your estate or location."); return; }
+    if (!isKnownLagosCity(city)) { setError("Select your city/area from the suggestions."); return; }
+    if (exactLocation.trim().length < 3) { setError("Enter your exact location (street, estate or house/landmark)."); return; }
 
     setSubmitting(true);
     const payload = {
-      vehicleSize, packageId, addonIds, slot,
-      name: name.trim(), phone: phone.trim(),
-      carModel: carModel.trim(), location: location.trim(), notes: notes.trim()
+      vehicleSize,
+      packageId,
+      addonIds,
+      slot,
+      name: name.trim(),
+      phone: phone.trim(),
+      carModel: carModel.trim(),
+      location: city.trim(),
+      estateAddress: exactLocation.trim(),
+      notes: notes.trim()
     };
 
     const whatsappUrl = buildWhatsAppUrl(buildBookingMessage(payload));
@@ -155,18 +166,39 @@ export function BookingModal() {
             </label>
           </div>
 
-          <label className="field">
-            <span>Estate / location</span>
-            <LocationAutocomplete
-              value={location}
-              onChange={setLocation}
-              placeholder="Type e.g. Lekki, Ikoyi, Ikeja"
-              required
-            />
-          </label>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-4">
+            <label className="field">
+              <span>City / area (autofill)</span>
+              <LocationAutocomplete
+                value={city}
+                onChange={setCity}
+                placeholder="Type e.g. Lekki, Ikoyi, Ikeja"
+                required
+              />
+              <small className="text-[11px] font-normal normal-case tracking-normal text-slate-500">
+                Start typing and pick your area from the list.
+              </small>
+            </label>
+
+            <label className="field">
+              <span>Exact location (manual fill)</span>
+              <textarea
+                value={exactLocation}
+                onChange={e => setExactLocation(e.target.value)}
+                rows={2}
+                placeholder="Street, estate name, house number or landmark"
+                autoComplete="off"
+                className="w-full resize-none rounded-xl border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm font-normal normal-case tracking-normal text-white outline-none focus:border-brand"
+                required
+              />
+              <small className="text-[11px] font-normal normal-case tracking-normal text-slate-500">
+                Tell the team exactly where to drive.
+              </small>
+            </label>
+          </div>
 
           <label className="field">
-            <span>Gate access / multi-car note (optional)</span>
+            <span>Gate / landmark / multi-car note (optional)</span>
             <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="e.g. 2 cars in compound; gate code with security" autoComplete="off" />
           </label>
 

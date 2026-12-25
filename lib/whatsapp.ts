@@ -1,5 +1,12 @@
 import { SITE } from "./site";
-import { calculateBooking, formatNaira, getVehicleSize, type AddonId, type PackageId, type VehicleSize } from "./pricing";
+import {
+  calculateBooking,
+  formatNaira,
+  getVehicleSize,
+  type AddonId,
+  type PackageId,
+  type VehicleSize
+} from "./pricing";
 
 export const SLOT_LABELS = {
   early: "Early Bird (4:30–8:00 AM)",
@@ -14,21 +21,31 @@ export function buildWhatsAppUrl(message: string, number = SITE.whatsappNumber) 
 }
 
 export function buildBookingMessage(input: {
-  vehicleSize: VehicleSize; packageId: PackageId; addonIds: AddonId[];
-  slot: SlotKey; name: string; phone?: string; carModel: string; location: string; notes?: string;
+  vehicleSize: VehicleSize;
+  packageId: PackageId;
+  addonIds: AddonId[];
+  slot: SlotKey;
+  name: string;
+  phone?: string;
+  carModel: string;
+  location: string;
+  estateAddress: string;
+  notes?: string;
 }) {
   const calc = calculateBooking(input);
   const vehicle = getVehicleSize(input.vehicleSize);
   const addonsLine = calc.addons.length
     ? calc.addons.map(a => `${a.name} (+${formatNaira(a.price)})`).join(", ")
     : "None";
+
   return [
     "Hi Fast Car Wash, I'd like to book doorstep service:",
     `• Package: #${calc.package.number} ${calc.package.name}`,
     `• Vehicle: ${vehicle.label}${input.carModel ? ` — ${input.carModel}` : ""}`,
     `• Add-ons: ${addonsLine}`,
     `• Preferred window: ${SLOT_LABELS[input.slot]}`,
-    `• Estate / location: ${input.location}`,
+    `• City / Area: ${input.location}`,
+    `• Exact location: ${input.estateAddress}`,
     input.notes ? `• Gate / multi-car note: ${input.notes}` : null,
     `• Name: ${input.name}`,
     input.phone ? `• Phone: ${input.phone}` : null,

@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { searchLocations } from "@/lib/locations";
+import { filterLagosCities, isKnownLagosCity } from "@/lib/locations";
 
-interface LocationAutocompleteProps {
+interface CityAutofillProps {
   id?: string;
   name?: string;
   value: string;
@@ -20,13 +20,13 @@ export function LocationAutocomplete({
   onChange,
   placeholder = "Start typing e.g. Lekki, Ikoyi, Ikeja",
   required
-}: LocationAutocompleteProps) {
+}: CityAutofillProps) {
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const options = useMemo(() => searchLocations(value), [value]);
-  const hasQuery = value.trim().length > 0;
+  const options = useMemo(() => filterLagosCities(value), [value]);
+  const exactMatch = isKnownLagosCity(value);
 
   useEffect(() => {
     if (!open) return;
@@ -39,8 +39,8 @@ export function LocationAutocomplete({
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, [open]);
 
-  const choose = (next: string) => {
-    onChange(next);
+  const choose = (city: string) => {
+    onChange(city);
     setOpen(false);
     setHighlighted(0);
   };
@@ -56,7 +56,7 @@ export function LocationAutocomplete({
     } else if (event.key === "Enter") {
       if (open && options[highlighted]) {
         event.preventDefault();
-        choose(options[highlighted].name);
+        choose(options[highlighted]);
       }
     } else if (event.key === "Escape") {
       setOpen(false);
@@ -84,38 +84,44 @@ export function LocationAutocomplete({
 
       {open && (
         <div
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-white/10 bg-ink-950 p-1 shadow-card"
+          className="absolute left-0 right-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-xl border border-white/10 bg-ink-950 p-1 shadow-card"
           role="listbox"
         >
           {options.length > 0 ? (
-            options.map((option, index) => (
+            options.map((city, index) => (
               <button
-                key={option.name}
+                key={city}
                 type="button"
                 role="option"
                 aria-selected={index === highlighted}
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setHighlighted(index)}
-                onClick={() => choose(option.name)}
+                onClick={() => choose(city)}
                 className={clsx(
-                  "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm normal-case tracking-normal transition",
-                  index === highlighted ? "bg-brand/15 text-white" : "text-slate-300 hover:bg-white/[0.04]"
+                  "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm normal-case tracking-normal transition",
+                  index === highlighted
+                    ? "bg-brand/15 text-white"
+                    : "text-slate-300 hover:bg-white/[0.04]"
                 )}
               >
-                <span>{option.name}</span>
-                <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-500">
-                  {option.zone}
-                </span>
+                <span>{city}</span>
+                {city.toLowerCase() === value.trim().toLowerCase() && (
+                  <span className="text-[10px] text-brand-bright">Selected</span>
+                )}
               </button>
             ))
           ) : (
             <p className="px-3 py-2 text-xs normal-case tracking-normal text-slate-400">
-              {hasQuery
-                ? "No exact match — you can still continue with your typed estate."
-                : "Start typing an area name."}
+              No Lagos city matches “{value}”. Pick from the list so we can confirm coverage.
             </p>
           )}
         </div>
+      )}
+
+      {value.trim().length > 1 && !exactMatch && (
+        <p className="mt-1 text-[11px] font-normal normal-case tracking-normal text-gold-soft">
+          Select a city from the suggestions.
+        </p>
       )}
     </div>
   );

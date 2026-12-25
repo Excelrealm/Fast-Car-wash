@@ -12,25 +12,34 @@ export function normalizeNigerianPhone(input: string) {
   return digits;
 }
 
-export const waitlistSchema = z.object({
-  contact: z.string().trim().min(5).max(120),
-  website: z.string().max(200).optional().default("")
-}).superRefine((data, ctx) => {
-  const digits = data.contact.replace(/[\s-]/g, "");
-  const isPhone = nigerianPhoneRegex.test(digits);
-  const isEmail = emailRegex.test(data.contact);
-  if (!isPhone && !isEmail) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Enter a valid Nigerian WhatsApp number or email.", path: ["contact"] });
-  }
-}).transform(data => {
-  const digits = data.contact.replace(/[\s-]/g, "");
-  const isPhone = nigerianPhoneRegex.test(digits);
-  return {
-    contact: isPhone ? normalizeNigerianPhone(data.contact) : data.contact.toLowerCase(),
-    contactType: isPhone ? ("phone" as const) : ("email" as const),
-    website: data.website ?? ""
-  };
-});
+export const waitlistSchema = z
+  .object({
+    contact: z.string().trim().min(5).max(120),
+    website: z.string().max(200).optional().default("")
+  })
+  .superRefine((data, ctx) => {
+    const digits = data.contact.replace(/[\s-]/g, "");
+    const isPhone = nigerianPhoneRegex.test(digits);
+    const isEmail = emailRegex.test(data.contact);
+
+    if (!isPhone && !isEmail) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a valid Nigerian WhatsApp number or email.",
+        path: ["contact"]
+      });
+    }
+  })
+  .transform((data) => {
+    const digits = data.contact.replace(/[\s-]/g, "");
+    const isPhone = nigerianPhoneRegex.test(digits);
+
+    return {
+      contact: isPhone ? normalizeNigerianPhone(data.contact) : data.contact.toLowerCase(),
+      contactType: isPhone ? ("phone" as const) : ("email" as const),
+      website: data.website ?? ""
+    };
+  });
 
 export const bookingSchema = z.object({
   vehicleSize: z.enum(["sedan", "mid", "full"]),
@@ -41,5 +50,15 @@ export const bookingSchema = z.object({
   phone: z.string().trim().regex(genericPhoneRegex, "Enter a valid phone number"),
   carModel: z.string().trim().min(2).max(80),
   location: z.string().trim().min(2).max(120),
+  estateAddress: z.string().trim().min(3, "Enter exact location").max(200),
   notes: z.string().trim().max(300).optional().default("")
+});
+
+export const testimonialSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(60),
+  location: z.string().trim().min(2, "Enter your estate or area").max(80),
+  vehicle: z.string().trim().max(60).optional().default(""),
+  rating: z.coerce.number().int().min(1).max(5).default(5),
+  message: z.string().trim().min(12, "Tell us a little more about your experience").max(500),
+  website: z.string().max(200).optional().default("")
 });

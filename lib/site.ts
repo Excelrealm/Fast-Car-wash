@@ -25,3 +25,5 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Accessories", href: "/#accessories", section: "accessories" },
   { label: "Car Sales", href: "/#sales", section: "sales", badge: "Soon" }
 ];
+
+
